@@ -84,8 +84,16 @@ cp /usr/share/pkgconfig/lua55.pc /usr/share/pkgconfig/lua5.5.pc 2>/dev/null || t
 %install
 %cmake_install
 
-# Creazione automatica dell'unità systemd target per la sessione utente se non generata da cmake
+# CMake installa la target in %{_libdir}/systemd/user (es. /usr/lib64/...).
+# Fedora richiede che le unità systemd risiedano in %{_userunitdir} (/usr/lib/systemd/user).
 mkdir -p %{buildroot}%{_userunitdir}
+if [ -f "%{buildroot}%{_libdir}/systemd/user/hyprland-session.target" ]; then
+    mv -f "%{buildroot}%{_libdir}/systemd/user/hyprland-session.target" "%{buildroot}%{_userunitdir}/"
+    rmdir %{buildroot}%{_libdir}/systemd/user 2>/dev/null || true
+    rmdir %{buildroot}%{_libdir}/systemd 2>/dev/null || true
+fi
+
+# Fallback nel caso si compilino versioni precedenti prive del file upstream
 if [ ! -f "%{buildroot}%{_userunitdir}/hyprland-session.target" ]; then
     cat <<'EOF' > %{buildroot}%{_userunitdir}/hyprland-session.target
 [Unit]
