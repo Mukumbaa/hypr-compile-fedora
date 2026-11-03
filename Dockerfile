@@ -1,4 +1,4 @@
-FROM registry.fedoraproject.org/fedora:44
+FROM registry.fedoraproject.org/fedora:45
 
 # Update e installazione pacchetti di build e sistema
 RUN dnf --refresh upgrade -y && \
