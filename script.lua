@@ -145,3 +145,38 @@ end
 
 utils.run("rpmbuild -bb " .. meta_spec)
 utils.run("cp -f " .. config.RPMBUILD_DIR .. "/RPMS/noarch/all-hyprland-desktop-*.rpm " .. config.RESULTS_DIR .. "/")
+
+print(string.format("\n%s============================================================%s", C.magenta, C.reset))
+print(C.bold .. "--> Generating packages.json manifest..." .. C.reset)
+print(string.format("%s============================================================%s", C.magenta, C.reset))
+
+-- Elenco dei file .rpm nella directory dei risultati
+local handle = io.popen(string.format("find %s -maxdepth 1 -name '*.rpm' -exec basename {} \\;", config.RESULTS_DIR))
+local manifest_entries = {}
+
+if handle then
+  for filename in handle:lines() do
+    -- Parsing RPM standard: estrae il nome prima della versione
+    -- Es. "quickshell-0.3.1-1.fc44.x86_64.rpm" -> "quickshell"
+    -- Es. "caskaydia-mono-nerd-fonts-3.3.0-1.rpm" -> "caskaydia-mono-nerd-fonts"
+    local pkg_name = filename:match("^(.-)%-[0-9]")
+    if pkg_name then
+      table.insert(manifest_entries, string.format('    "%s": "%s"', pkg_name, filename))
+    end
+  end
+  handle:close()
+end
+
+-- Ordiniamo le voci per avere un JSON leggibile e deterministico
+table.sort(manifest_entries)
+
+local json_content = "{\n" .. table.concat(manifest_entries, ",\n") .. "\n}\n"
+local json_path = config.RESULTS_DIR .. "/packages.json"
+local jf = io.open(json_path, "w")
+if jf then
+  jf:write(json_content)
+  jf:close()
+  print(C.green .. "Manifest written to: " .. json_path .. C.reset)
+else
+  print(C.red .. "Error writing manifest to: " .. json_path .. C.reset)
+end
