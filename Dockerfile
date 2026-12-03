@@ -20,6 +20,7 @@ RUN dnf --refresh upgrade -y && \
     xcb-util-keysyms-devel libxcb-devel re2-devel lcms2-devel glslang-devel muParser-devel \
     libeis-devel libcanberra-devel libXcursor-devel glib2-devel systemd-rpm-macros systemd-devel \
     pam-devel scdoc vulkan-headers polkit-devel libunwind-devel libdwarf-devel \
+    tesseract-devel leptonica-devel \
     && dnf clean all
 
 # Download ed installazione diretta del Symbols Nerd Font richiesto da Kitty

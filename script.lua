@@ -123,6 +123,7 @@ Requires:       hyprland-guiutils
 Requires:       hyprpaper
 Requires:       hyprlock
 Requires:       hyprpicker
+Requires:       hyprscreenshot
 Requires:       quickshell
 Requires:       yazi
 Requires:       superfile

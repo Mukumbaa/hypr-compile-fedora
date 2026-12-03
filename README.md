@@ -26,6 +26,7 @@ docker run --rm -it -v ~/Hyprland-RPM:/output hypr-builder
 - hyprpaper
 - hyprlock
 - hyprpicker
+- hyprscreenshot
 - uwsm
 - quickshell
 - yazi

@@ -89,7 +89,7 @@ end
   end
 
   function M.get_pkg_version(repo_dir)
-    local cmd = string.format("cd %s && (git tag -l 'v[0-9]*' --sort=-v:refname | head -n 1 || git tag -l | sort -V | tail -n 1 || echo '0.0.0')", repo_dir)
+    local cmd = string.format("cd %s && (git tag -l 'v[0-9]*' --sort=-v:refname | head -n 1 || git tag -l | sort -V | tail -n 1)", repo_dir)
     local h = io.popen(cmd)
     local ver = ""
 
@@ -100,7 +100,15 @@ end
     end
 
     ver = ver:gsub("^v", ""):gsub("-", ".")
-    return (ver ~= "" and ver) or "0.0.0"
+    if ver ~= "" then
+      return ver
+    end
+
+    -- Fallback se la repo non ha ancora tag Git (es. hyprscreenshot)
+    local h_fb = io.popen(string.format("cd %s && echo \"0.0.0.$(git rev-list --count HEAD 2>/dev/null || echo 0).git$(git rev-parse --short HEAD 2>/dev/null || echo 0)\"", repo_dir))
+    local fb_ver = h_fb and h_fb:read("*a"):gsub("%s+", "") or "0.0.0"
+    if h_fb then h_fb:close() end
+    return (fb_ver ~= "" and fb_ver) or "0.0.0"
   end
 
   function M.set_compiled_version(dir, ver)
@@ -277,6 +285,7 @@ end
 
 
               -- Gestione ricorsiva delle dipendenze con compilazione automatica al volo se mancanti
+              -- Gestione ricorsiva delle dipendenze con compilazione automatica al volo se mancanti
               function M.install_pkg_and_deps(dir_name, visited, rpmbuild_jobs_flag, changelog_date)
                 visited = visited or {}
                 if visited[dir_name] then return end
@@ -292,46 +301,22 @@ end
                   end
                 end
 
-                -- local rpm_name = dir_name:lower()
-                --
-                -- -- 2. Verifica se l'RPM della dipendenza esiste già in /output
-                -- local cmd = string.format("ls %s/%s-*.rpm 2>/dev/null | head -n 1", config.RESULTS_DIR, rpm_name)
-                -- local h = io.popen(cmd)
-                -- local rpm_exists = false
-                -- if h then
-                --   local content = h:read("*a")
-                --   h:close()
-                --   if content and content:gsub("%s+", "") ~= "" then
-                --     rpm_exists = true
-                --   end
-                -- end
-                --
-                -- -- 3. Se esiste lo installa, altrimenti lo compila al volo!
-                -- if rpm_exists then
-                --   print(string.format("\n%s--> 📦 [Dep-Tree] Installing existing dependency: %s%s", C.blue, dir_name, C.reset))
-                --   M.run(string.format("find %s -maxdepth 1 -name '%s-*.rpm' ! -name '*-devel-*.rpm' -exec dnf install -y --allowerasing {} + 2>/dev/null || true", config.RESULTS_DIR, rpm_name))
-                --   M.run(string.format("find %s -maxdepth 1 -name '%s-devel-*.rpm' -exec dnf install -y --allowerasing {} + 2>/dev/null || true", config.RESULTS_DIR, rpm_name))
-                -- else
-                --   print(string.format("\n%s--> ⚠️ [Dep-Tree] Dependency package '%s' not found. Compiling on-the-fly...%s", C.yellow, dir_name, C.reset))
-                --   M.build_module(mod, rpmbuild_jobs_flag, changelog_date)
-                -- end
                 local rpm_name = dir_name:lower()
 
-                -- 2. Cerca SOLO il file la cui versione inizia con un numero (escludendo moduli con prefisso comune)
-                local cmd = string.format("ls %s/%s-[0-9]*.rpm 2>/dev/null | head -n 1", config.RESULTS_DIR, rpm_name)
+                -- 2. Cerca il file salvando il percorso esatto in rpm_path
+                local cmd = string.format("ls %s/%s-[0-9]*.rpm 2>/dev/null | sort -V | tail -n 1", config.RESULTS_DIR, rpm_name)
                 local h = io.popen(cmd)
-                local rpm_exists = false
+                local rpm_path = ""
                 if h then
                   local content = h:read("*a")
                   h:close()
-                  if content and content:gsub("%s+", "") ~= "" then
-                    rpm_exists = true
+                  if content then
+                    rpm_path = content:gsub("%s+", "")
                   end
                 end
 
-                -- 3. Se esiste installa pacchetto e relativo devel in modo mirato
-                -- 3. Se esiste installa il pacchetto e tutti i relativi subpackage insieme
-                if rpm_exists then
+                -- 3. Se esiste installa il pacchetto e tutti i relativi subpackage (es. -devel) insieme
+                if rpm_path ~= "" then
                   print(string.format("\n%s--> 📦 [Dep-Tree] Installing existing dependency: %s%s", C.blue, dir_name, C.reset))
                   local src_cmd = string.format("rpm -qp --qf '%%{SOURCERPM}' %s 2>/dev/null", rpm_path)
                   local h_src = io.popen(src_cmd)
@@ -354,7 +339,7 @@ end
                             fi
                             ]], config.RESULTS_DIR, source_rpm))
                           else
-                            M.run(string.format("find %s -maxdepth 1 -name '%s-*.rpm' -exec dnf install -y --allowerasing {} +", config.RESULTS_DIR, rpm_name))
+                            M.run(string.format("dnf install -y --allowerasing %s", rpm_path))
                           end
                         else
                           print(string.format("\n%s--> ⚠️ [Dep-Tree] Dependency package '%s' not found. Compiling on-the-fly...%s", C.yellow, dir_name, C.reset))

@@ -287,6 +287,26 @@ M.all_modules = {
     }
   },
   {
+    url = "https://github.com/hyprwm/hyprscreenshot.git",
+    dir = "hyprscreenshot",
+    build_reqs = {
+      "cairo-devel",
+      "libpng-devel",
+      "tesseract-devel",
+      "leptonica-devel",
+      "wayland-devel",
+      "wayland-protocols-devel",
+      "pixman-devel",
+      "libdrm-devel",
+      "libxkbcommon-devel",
+      "mesa-libGLES-devel"
+    },
+    core_deps = {
+      "hyprtoolkit",
+      "hyprutils"
+    }
+  },
+  {
     url = "https://github.com/outfoxxed/quickshell.git",
     dir = "quickshell",
     extra_args = "-DVENDOR_CPPTRACE=ON -DINSTALL_QML_PREFIX=lib64/qt6/qml",
