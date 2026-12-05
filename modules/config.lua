@@ -51,7 +51,8 @@ M.all_modules = {
       "mesa-libGL-devel",
       "libspng-devel",
       "file-devel",
-      "libjxl-devel"
+      "libjxl-devel",
+      "giflib-devel"
     },
     core_deps = {
       "hyprutils"
